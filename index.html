@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SecureMe</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    color: #00ffcc;
+    font-family: monospace;
+    overflow-x: hidden;
+}
+
+
+#bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+}
+
+.header {
+    text-align: center;
+    padding: 15px;
+    border-bottom: 1px solid #00ffcc;
+    box-shadow: 0 0 20px #00ffcc;
+    animation: glow 2s infinite alternate;
+}
+
+@keyframes glow {
+    from { box-shadow: 0 0 10px #00ffcc; }
+    to { box-shadow: 0 0 30px #00ffcc; }
+}
+
+.container {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 20px;
+}
+
+.box {
+    width: 280px;
+    padding: 20px;
+    margin: 15px;
+    border: 1px solid #00ffcc;
+    box-shadow: 0 0 25px #00ffcc;
+    border-radius: 15px;
+    transition: 0.4s;
+    backdrop-filter: blur(5px);
+}
+
+.box:hover {
+    transform: scale(1.08) rotate(1deg);
+    box-shadow: 0 0 40px #00ffcc;
+}
+
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    background: black;
+    border: 1px solid #00ffcc;
+    color: #00ffcc;
+}
+
+
+button {
+    width: 100%;
+    padding: 10px;
+    background: #00ffcc;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: black;
+    color: #00ffcc;
+    box-shadow: 0 0 15px #00ffcc;
+}
+
+
+.result {
+    margin-top: 10px;
+    min-height: 80px;
+}
+
+.loader {
+    border: 4px solid black;
+    border-top: 4px solid #00ffcc;
+    border-radius: 50%;
+    width: 25px;
+    height: 25px;
+    animation: spin 1s linear infinite;
+    margin: auto;
+}
+
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}
+
+.danger {
+    color: red;
+    font-weight: bold;
+    animation: blink 0.8s infinite;
+    text-shadow: 0 0 10px red;
+}
+
+@keyframes blink {
+    50% { opacity: 0; }
+}
+
+.safe {
+    color: #00ffcc;
+    text-shadow: 0 0 10px #00ffcc;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="header">
+    <h1>🔐 SecureMe</h1>
+</div>
+
+<div class="container">
+
+<div class="box">
+    <h3>Email Check</h3>
+    <input id="email" placeholder="Enter Email">
+    <button onclick="checkEmail()">Scan</button>
+    <div class="result" id="emailResult"></div>
+</div>
+
+<div class="box">
+    <h3>Phone Check</h3>
+    <input id="phone" placeholder="Enter Phone">
+    <button onclick="checkPhone()">Scan</button>
+    <div class="result" id="phoneResult"></div>
+</div>
+
+<div class="box">
+    <h3>URL Check</h3>
+    <input id="url" placeholder="Enter URL">
+    <button onclick="checkURL()">Scan</button>
+    <div class="result" id="urlResult"></div>
+</div>
+
+<div class="box">
+    <h3>History</h3>
+    <button onclick="loadHistory()">Show History</button>
+    <div id="history"></div>
+</div>
+
+</div>
+
+<script>
+
+
+function checkEmail() {
+    let email = document.getElementById("email").value;
+    let box = document.getElementById("emailResult");
+
+    box.innerHTML = '<div class="loader"></div>';
+
+    fetch(`http://127.0.0.1:5000/check?email=${email}`)
+    .then(res => res.json())
+    .then(data => {
+        let statusClass = data.breach_found ? "danger" : "safe";
+
+        box.innerHTML = `
+        <div class="${statusClass}">
+        BREACH: ${data.breach_found}<br>
+        Sites: ${data.sites}<br>
+        AI: ${data.ai_message}
+        </div>`;
+    });
+}
+
+// PHONE
+function checkPhone() {
+    let phone = document.getElementById("phone").value;
+    let box = document.getElementById("phoneResult");
+
+    box.innerHTML = '<div class="loader"></div>';
+
+    fetch(`http://127.0.0.1:5000/check?phone=${phone}`)
+    .then(res => res.json())
+    .then(data => {
+        let statusClass = data.spam_score > 70 ? "danger" : "safe";
+
+        box.innerHTML = `
+        <div class="${statusClass}">
+        Spam: ${data.spam_score}<br>
+        Status: ${data.phone_status}<br>
+        AI: ${data.ai_message}
+        </div>`;
+    });
+}
+
+// URL
+function checkURL() {
+    let url = document.getElementById("url").value;
+    let box = document.getElementById("urlResult");
+
+    box.innerHTML = '<div class="loader"></div>';
+
+    fetch(`http://127.0.0.1:5000/check?url=${url}`)
+    .then(res => res.json())
+    .then(data => {
+        let statusClass = data.status.includes("PHISHING") ? "danger" : "safe";
+
+        box.innerHTML = `
+        <div class="${statusClass}">
+        Status: ${data.status}<br>
+        AI: ${data.ai_message}
+        </div>`;
+    });
+}
+
+// HISTORY
+function loadHistory() {
+    fetch("http://127.0.0.1:5000/history")
+    .then(res => res.json())
+    .then(data => {
+        let output = "";
+
+        data.forEach(item => {
+            output += `
+            <div style="border:1px solid #00ffcc; margin:10px; padding:10px;">
+                ${item[1]} | ${item[2]} | ${item[3]}
+            </div>`;
+        });
+
+        document.getElementById("history").innerHTML = output;
+    });
+}
+
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+
+for(let i=0;i<120;i++){
+    particles.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        size: Math.random()*2,
+        speed: Math.random()*1
+    });
+}
+
+function animate(){
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    particles.forEach(p=>{
+        p.y += p.speed;
+
+        if(p.y > canvas.height){
+            p.y = 0;
+            p.x = Math.random()*canvas.width;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+        ctx.fillStyle = "#00ffcc";
+        ctx.fill();
+    });
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+</script>
+
+</body>
+</html>
